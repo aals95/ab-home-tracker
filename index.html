@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AB Home Tracker</title>
+<meta name="description" content="A shared household chore tracker for two people. Tap a chore to log who did it, earn points weighted by time and an extra bonus for unpleasant jobs, and see the weekly split, time spent, streaks and shared reward goals. Bright, playful phone-first layout with a bottom tab bar, like a habit tracker or family chore chart.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffcfe1">
+<meta name="apple-mobile-web-app-title" content="AB Home">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff8fb,#1c1422);--ink:light-dark(#3a2440,#f6ecf8);--mute:light-dark(#8a7290,#bba8c0);
+--pink:light-dark(#ffcfe1,#5a2c49);--pinkd:light-dark(#ff7aa8,#ff9cc0);--sunink:light-dark(#3a2440,#fff0f6);
+--card:light-dark(#ffffff,#2a1f31);--soft:light-dark(#fbeef5,#33263b);--line:light-dark(#f3dfe9,#3d2f45);
+--a:#5b8cff;--b:#ff6f91;--both:#a77bff;--ok:light-dark(#2f9e6a,#6ee0a6);--due:light-dark(#e2476b,#ff8aa6);
+--shadow:0 6px 18px light-dark(rgba(160,70,120,.10),rgba(0,0,0,.35));--r:22px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--pinkd);outline-offset:2px}
+header{background:var(--pink);color:var(--sunink);padding:calc(16px + env(safe-area-inset-top)) 18px 22px;border-radius:0 0 34px 34px;position:relative;overflow:hidden}
+header::before,header::after{content:"";position:absolute;border-radius:50%;background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.06));pointer-events:none}
+header::before{width:180px;height:180px;right:-50px;top:-70px}header::after{width:90px;height:90px;left:-30px;bottom:-40px}
+.top{display:flex;align-items:center;gap:10px;justify-content:space-between;max-width:760px;margin:0 auto;position:relative}
+header h1{font-size:34px;font-weight:700;letter-spacing:-.5px}
+.hi{font-weight:700;font-size:14px;opacity:.8;margin-top:2px}
+.whoami{background:var(--card);border-radius:999px;padding:8px 14px 8px 8px;font-weight:800;font-size:14px;min-height:44px;display:flex;align-items:center;gap:8px;color:var(--ink);box-shadow:var(--shadow)}
+.av{width:28px;height:28px;min-width:28px;border-radius:50%;display:inline-block;text-align:center;line-height:28px;color:#fff;font:700 14px/28px Fredoka,sans-serif;flex:0 0 28px;overflow:hidden}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.split{max-width:760px;margin:16px auto 0;position:relative;background:var(--card);border-radius:24px;padding:12px 14px 12px;box-shadow:var(--shadow);color:var(--ink)}
+.splitnums{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;gap:8px}
+.splitnums>span{display:flex;align-items:center;gap:6px}
+.splitnums b{font-family:Fredoka,sans-serif;font-size:26px;font-weight:600}
+.splitnums em{font-style:normal;font-size:12px;color:var(--mute);background:var(--soft);padding:3px 10px;border-radius:999px}
+.bar{position:relative;height:14px;border-radius:999px;background:var(--soft);display:flex;margin-top:8px}
+.bar i{display:block;height:100%}
+.bar i:first-child{border-radius:999px 0 0 999px}.bar i:last-child{border-radius:0 999px 999px 0}
+.bar .tgt{position:absolute;top:-4px;bottom:-4px;width:4px;background:var(--ink);border-radius:2px;box-shadow:0 0 0 2px var(--card)}
+.hint{font-size:12px;margin-top:6px;color:var(--mute);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:16px}
+section.view{display:none}section.view.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+h2{font-size:23px;margin:24px 0 10px}
+h2:first-child{margin-top:6px}
+.row{display:flex;align-items:center;gap:12px;padding:12px;background:var(--card);border-radius:var(--r);margin-bottom:10px;width:100%;text-align:left;min-height:72px;box-shadow:var(--shadow);transition:transform .12s}
+.row:active{transform:scale(.97)}
+.row .nm{font-weight:800;line-height:1.25}
+.row .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:3px}
+.grow{flex:1}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;line-height:1.35}
+.c-ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.c-due{background:color-mix(in srgb,var(--due) 15%,transparent);color:var(--due)}
+.c-soft{background:var(--soft);color:var(--mute)}
+.yuck{color:light-dark(#c27a00,#ffc94d);font-weight:800}
+.ic{flex:none;width:50px;height:50px;border-radius:18px;display:grid;place-items:center;font-size:28px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.find{width:100%;font-size:16px;min-height:50px;border-radius:999px;border:0;background:var(--card);box-shadow:var(--shadow);padding:10px 18px;margin:6px 0 4px}
+.icpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;width:100%}
+.icpick button{height:46px;border-radius:14px;font-size:24px;border:3px solid transparent}
+.icpick button.sel{border-color:var(--pinkd)}
+.pts{font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;text-align:center;line-height:1;background:var(--soft);border-radius:16px;padding:8px 10px;min-width:54px}
+.pts small{display:block;font:800 10px Nunito,sans-serif;color:var(--mute);margin-top:2px}
+.tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--card);border-radius:28px;box-shadow:0 10px 30px light-dark(rgba(160,70,120,.22),rgba(0,0,0,.5));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:5}
+.tabs button{min-height:56px;border-radius:22px;font-weight:800;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--mute)}
+.tabs button span{font-size:22px;line-height:1;filter:grayscale(1);opacity:.6;transition:.2s}
+.tabs button.on{color:var(--ink);background:var(--pink)}
+.tabs button.on span{filter:none;opacity:1;transform:scale(1.12)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pc{border-radius:var(--r);padding:16px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+.pc::after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.18);right:-30px;top:-40px}
+.pc h3{font-size:18px}
+.pc .big{font-family:Fredoka,sans-serif;font-size:42px;font-weight:600;line-height:1.1}
+.pc .sm{font-size:14px;font-weight:700;opacity:.95}
+.panel{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:10px;box-shadow:var(--shadow)}
+.wknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wknav button{min-width:44px;min-height:44px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:20px}
+.btn{min-height:48px;padding:10px 20px;border-radius:999px;font-weight:800;background:var(--pinkd);color:#fff}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.small{min-height:40px;padding:6px 14px;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+.btn.small .ic{width:30px;height:30px;font-size:18px;border-radius:10px}
+.hist{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:13px;margin:8px 0}
+.hist .bar{height:10px;margin:0}
+.logi{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.logi:last-child{border-bottom:0}
+.logi .ic{width:40px;height:40px;font-size:22px;border-radius:14px}
+.x{min-width:44px;min-height:44px;border-radius:50%;color:var(--mute);font-weight:800}
+.x.arm{background:var(--due);color:#fff;font-size:12px;border-radius:999px;padding:0 12px}
+.sheet{position:fixed;inset:0;background:rgba(40,15,40,.45);display:none;align-items:flex-end;justify-content:center;z-index:10;backdrop-filter:blur(3px)}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-width:560px;border-radius:32px 32px 0 0;padding:12px 18px calc(20px + env(safe-area-inset-bottom));animation:up .25s ease}
+.sheet .in::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h3{font-size:24px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.opt{min-height:68px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);font-weight:800;border:3px solid transparent;padding:6px;line-height:1.2}
+.opt.sel{border-color:var(--pinkd)}
+.opt small{display:block;font-weight:700;font-size:12px;color:var(--mute)}
+.days{display:flex;gap:8px;flex-wrap:wrap}
+.days .opt{min-height:44px;flex:1}
+.go{width:100%;min-height:58px;border-radius:999px;background:var(--pinkd);color:#fff;font:600 21px Fredoka,sans-serif;margin-top:16px;box-shadow:0 8px 20px color-mix(in srgb,var(--pinkd) 40%,transparent)}
+label.f{display:block;font-size:13px;font-weight:800;color:var(--mute);margin:12px 0 4px}
+input[type=text],input[type=number],select{width:100%;font-size:16px;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:8px 12px}
+input[type=range]{width:100%;accent-color:var(--pinkd)}
+input[type=checkbox]{accent-color:var(--pinkd);width:20px;height:20px}
+.erow{display:grid;grid-template-columns:minmax(0,1fr) 4.6em;gap:8px;background:var(--card);border-radius:var(--r);padding:12px;margin-bottom:10px;box-shadow:var(--shadow)}
+.erow .full{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.erow select{flex:1;min-width:9em}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 12px 10px 20px;font-weight:800;display:none;gap:12px;align-items:center;z-index:20;max-width:92vw;box-shadow:var(--shadow)}
+.toast.on{display:flex;animation:in .2s ease}
+.toast button{color:var(--pink);font-weight:800;min-height:36px;padding:0 8px}
+.note{font-size:13px;color:var(--mute)}
+.tier{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tier:last-child{border-bottom:0}
+.tier .n{font-family:Fredoka,sans-serif;font-weight:600;min-width:4.2em}
+.prog{height:22px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));border-radius:999px}
+.streaks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.streaks .panel b{font-family:Fredoka,sans-serif;font-size:36px;font-weight:600;display:block;line-height:1.1}
+.pick{position:fixed;inset:0;background:var(--pink);color:var(--sunink);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px}
+.pick.on{display:flex}
+.pick .em{font-size:64px;line-height:1}
+.pick h2{font-size:34px}
+.pick button{min-height:64px;min-width:220px;border-radius:999px;font:600 24px Fredoka,sans-serif;color:#fff;box-shadow:var(--shadow)}
+.boom{position:fixed;pointer-events:none;z-index:25}
+.boom span{position:absolute;font-size:26px;line-height:1;animation:fly 1100ms cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.6);opacity:0}}
+.status{font-size:13px;text-align:center;color:var(--mute);padding:6px}
+@media(prefers-reduced-motion:reduce){.boom{display:none}section.view.on,.sheet .in,.toast.on{animation:none}.row{transition:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div><h1>TEAM A+B</h1><div class="hi" id="hi"></div></div><button class="whoami" id="whoBtn"><span class="av" id="whoDot">?</span><span id="whoName">Who are you?</span></button></div>
+ <div class="split" id="topSplit"></div>
+</header>
+<main>
+ <div class="status" id="status">Loading your chores…</div>
+ <section class="view on" id="v-log"></section>
+ <section class="view" id="v-week"></section>
+ <section class="view" id="v-rewards"></section>
+ <section class="view" id="v-setup"></section>
+</main>
+<nav class="tabs" id="tabs">
+ <button data-t="log" class="on"><span>🧽</span>Log</button>
+ <button data-t="week"><span>📊</span>Week</button>
+ <button data-t="rewards"><span>🎁</span>Rewards</button>
+ <button data-t="setup"><span>🏡</span>Chores</button>
+</nav>
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<div class="pick" id="login"><div class="em">🏡</div><h2>TEAM A+B</h2><p>Sign in with the email and password set up for you.</p>
+<form id="loginF" style="display:grid;gap:10px;width:min(320px,100%)"><input type="email" id="lE" autocomplete="username" placeholder="Email" required style="min-height:50px;border-radius:999px;border:0;padding:0 18px;font-size:16px"><input type="password" id="lP" autocomplete="current-password" placeholder="Password" required style="min-height:50px;border-radius:999px;border:0;padding:0 18px;font-size:16px"><button type="submit" style="background:var(--pinkd)">Sign in</button><p id="lErr" style="margin:0;font-weight:700;min-height:1.5em"></p></form></div>
+<div class="pick" id="pick"><div class="em">🏡</div><h2>Who's using this phone?</h2><p>Pick once. You can switch any time from the top corner.</p><button id="pickA" style="background:var(--a)">Aals</button><button id="pickB" style="background:var(--b)">Bea</button></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FREQ={weekly:{l:'Weekly',d:7},fortnightly:{l:'Every 2 weeks',d:14},monthly:{l:'Monthly',d:30},adhoc:{l:'Any time',d:0}};
+const DAY=864e5;
+const STARTER=[{"id": "dw-on", "name": "Put dishwasher on", "mins": 5, "freq": "weekly", "yuck": false, "order": 1}, {"id": "dw-empty", "name": "Empty dishwasher", "mins": 15, "freq": "weekly", "yuck": false, "order": 2}, {"id": "shop-list", "name": "Write grocery shopping list", "mins": 15, "freq": "weekly", "yuck": false, "order": 3}, {"id": "ocado", "name": "Order and book Ocado delivery", "mins": 15, "freq": "weekly", "yuck": false, "order": 4}, {"id": "waitrose", "name": "Weekly shop at Waitrose", "mins": 60, "freq": "weekly", "yuck": false, "order": 5}, {"id": "kbins", "name": "Take kitchen bins out", "mins": 10, "freq": "weekly", "yuck": false, "order": 6}, {"id": "fridge", "name": "Clear out fridge", "mins": 15, "freq": "weekly", "yuck": true, "order": 7}, {"id": "compost", "name": "Take compost bin out", "mins": 10, "freq": "weekly", "yuck": true, "order": 8}, {"id": "l-colour", "name": "Colour laundry: load and dry", "mins": 20, "freq": "weekly", "yuck": false, "order": 9}, {"id": "l-white", "name": "Whites laundry: load and dry", "mins": 20, "freq": "weekly", "yuck": false, "order": 10}, {"id": "towels-mat", "name": "Change towels and bath mat", "mins": 10, "freq": "weekly", "yuck": false, "order": 11}, {"id": "f-colour", "name": "Fold coloured laundry", "mins": 20, "freq": "weekly", "yuck": false, "order": 12}, {"id": "f-white", "name": "Fold white laundry", "mins": 20, "freq": "weekly", "yuck": false, "order": 13}, {"id": "mealprep", "name": "Meal prep (2 meals)", "mins": 120, "freq": "weekly", "yuck": false, "order": 14, "perPerson": true}, {"id": "cook", "name": "Cooked a meal (outside meal prep)", "mins": 45, "freq": "adhoc", "yuck": false, "order": 15}, {"id": "bbin", "name": "Take bathroom bin out", "mins": 5, "freq": "fortnightly", "yuck": false, "order": 20}, {"id": "l-towels", "name": "Towel laundry: load and dry", "mins": 20, "freq": "fortnightly", "yuck": false, "order": 21}, {"id": "l-sheets", "name": "Bedsheet laundry: load and dry", "mins": 20, "freq": "fortnightly", "yuck": false, "order": 22}, {"id": "f-towels", "name": "Fold towels", "mins": 15, "freq": "fortnightly", "yuck": false, "order": 23}, {"id": "f-sheets", "name": "Fold bedsheets", "mins": 15, "freq": "fortnightly", "yuck": false, "order": 24}, {"id": "cleaner", "name": "Organise cleaner (be home, supplies, fresh sheets, tidy away)", "mins": 20, "freq": "fortnightly", "yuck": false, "order": 25}, {"id": "dust", "name": "Dust whole flat", "mins": 45, "freq": "fortnightly", "yuck": false, "order": 26}, {"id": "hoover", "name": "Hoover whole flat", "mins": 45, "freq": "fortnightly", "yuck": false, "order": 27}, {"id": "plants", "name": "Water plants", "mins": 30, "freq": "fortnightly", "yuck": false, "order": 28}, {"id": "kitchen", "name": "Kitchen deep wipe: counters, cabinets, cooker hood, dusting", "mins": 30, "freq": "monthly", "yuck": false, "order": 40}, {"id": "drains", "name": "Unclog and clean bathroom drains", "mins": 20, "freq": "monthly", "yuck": true, "order": 41}, {"id": "shampoo", "name": "Replace shampoo", "mins": 5, "freq": "monthly", "yuck": false, "order": 42}, {"id": "bodywash", "name": "Replace body wash", "mins": 5, "freq": "monthly", "yuck": false, "order": 43}, {"id": "toothpaste", "name": "Replace toothpaste", "mins": 5, "freq": "monthly", "yuck": false, "order": 44}, {"id": "moisturiser", "name": "Replace moisturiser", "mins": 5, "freq": "monthly", "yuck": false, "order": 45}, {"id": "handwash", "name": "Refill handwash (bathrooms and kitchen)", "mins": 10, "freq": "monthly", "yuck": false, "order": 46}, {"id": "household", "name": "Restock household goods (detergent, cleaning supplies, dishwasher tablets, drain cleaner)", "mins": 15, "freq": "monthly", "yuck": false, "order": 47}, {"id": "descale", "name": "Descale bathroom shower", "mins": 20, "freq": "monthly", "yuck": true, "order": 48}, {"id": "mould", "name": "Clean mould in shower", "mins": 20, "freq": "monthly", "yuck": true, "order": 49}];
+const SEEDSET={"names": {"a": "Aals", "b": "Bea"}, "target": 55, "rewards": [{"kind": "team", "pts": 2000, "title": "Takeaway night, you choose together"}, {"kind": "team", "pts": 3000, "title": "Date night out"}, {"kind": "team", "pts": 3800, "title": "A day trip or weekend treat"}, {"kind": "solo", "pts": 0, "title": "Hit your share this week: you pick the film or a lie-in"}]};
+const T={k:'#ffe2c7',l:'#d9e8ff',b:'#cff3e6',c:'#eadcff',s:'#fff0b3',x:'#e8ecf1',g:'#d6f5c9',z:'#ffdcea'};
+const EMO={'🫧':'k','🍽️':'k','🍳':'k','🍱':'k','🥘':'k','🧁':'k','✨':'k','🧊':'l','👕':'l','🧦':'l','🌈':'l','🤍':'l','🧺':'l','🧖':'b','🛁':'b','🚿':'b','🧴':'b','🪥':'b','💧':'b','🧼':'b','🧻':'b','🪠':'b','🧽':'c','🦠':'c','🧹':'c','🪶':'c','🫙':'c','📝':'s','🚚':'s','🛒':'s','📦':'s','🗓️':'s','🗑️':'x','♻️':'g','🍂':'g','🪴':'g','🌸':'z','🛏️':'z','😴':'z','🐾':'z','💌':'z','⭐':'s','🏡':'z'};
+const ICDEF={'dw-on':'🫧','dw-empty':'🍽️','shop-list':'📝','ocado':'🚚','waitrose':'🛒','kbins':'🗑️','fridge':'🧊','compost':'🍂','l-colour':'🌈','l-white':'🤍','towels-mat':'🛁','f-colour':'👕','f-white':'🧦','mealprep':'🍱','cook':'🍳','bbin':'🧻','l-towels':'🧺','l-sheets':'🛏️','f-towels':'🧖','f-sheets':'😴','cleaner':'🗓️','dust':'🪶','hoover':'🧹','plants':'🪴','kitchen':'✨','drains':'🪠','shampoo':'🧴','bodywash':'🚿','toothpaste':'🪥','moisturiser':'💧','handwash':'🧼','household':'📦','descale':'🧽','mould':'🦠'};
+const icOf=c=>{const n=c.icon||ICDEF[c.id];return EMO[n]?n:'🏡'};
+const icTile=c=>{const n=icOf(c);return `<span class="ic" style="background:${T[EMO[n]]}" aria-hidden="true">${n}</span>`};
+const DEF={names:{a:'Aals',b:'Bea'},target:55,rewards:[
+ {pts:2000,title:'Takeaway night, you choose together',kind:'team'},
+ {pts:3000,title:'Date night out',kind:'team'},
+ {pts:3800,title:'A day trip or weekend treat',kind:'team'},
+ {pts:0,title:'Hit your share this week: you pick the film or a lie-in',kind:'solo'}]};
+let db=null,chores=[],logs=[],S=structuredClone(DEF),me=null,tab='log',wkOff=0,sheetC=null,sel={who:null,ago:0},lastAdd=null,armed=null,ro=false;
+let icOpen=null,q='',gotChores=false,gotLogs=false;
+try{me=localStorage.getItem('ht.me')}catch(e){}
+const nm=k=>k==='both'?'Together':(S.names?.[k]||k);
+const col=k=>k==='a'?'var(--a)':k==='b'?'var(--b)':'var(--both)';
+const ptsOf=c=>Math.round((+c.mins||0)*(c.yuck?1.5:1));
+const fmtT=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h '+String(r).padStart(2,'0')+'m':r+'m'};
+const wkStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.getTime()};
+const nowWk=()=>wkStart(Date.now());
+const share=(l,k)=>l.who==='both'?0.5:(l.who===k?1:0);
+function tally(list){const r={a:{p:0,m:0,n:0},b:{p:0,m:0,n:0}};for(const l of list)for(const k of['a','b']){const s=share(l,k);if(s){r[k].p+=l.pts*s;r[k].m+=l.mins*s;r[k].n++}}const tot=r.a.p+r.b.p;r.pa=tot?Math.round(r.a.p/tot*100):0;r.tot=tot;return r}
+const inWk=(ws)=>logs.filter(l=>l.at>=ws&&l.at<ws+7*DAY);
+function splitBar(t,showT=true){const pa=t.tot?t.a.p/t.tot*100:50;return `<div class="bar" style="${t.tot?'':'opacity:.4'}"><i style="width:${pa}%;background:var(--a)"></i><i style="width:${100-pa}%;background:var(--b)"></i>${showT?`<span class="tgt" style="left:calc(${S.target}% - 1.5px)"></span>`:''}</div>`}
+function setStatus(m){$('#status').textContent=m||'';$('#status').style.display=m?'block':'none'}
+
+function renderTop(){
+ const t=tally(inWk(nowWk()));
+ const av=k=>`<span class="av" style="background:${col(k)}">${esc(String(nm(k)).charAt(0).toUpperCase())}</span>`;
+ $('#topSplit').innerHTML=`<div class="splitnums"><span>${av('a')}<b>${Math.round(t.a.p)}</b></span><em>this week</em><span><b>${Math.round(t.b.p)}</b>${av('b')}</span></div>${splitBar(t)}<div class="hint">The little line is your agreed split (${S.target} / ${100-S.target})</div>`;
+ const hr=new Date().getHours();$('#hi').textContent=(hr<12?'Morning':hr<18?'Afternoon':'Evening')+(me?', '+nm(me):'')+' ✨';
+ $('#whoName').textContent=me?nm(me):'Who are you?';$('#whoDot').style.background=me?col(me):'var(--mute)';$('#whoDot').textContent=me?String(nm(me)).charAt(0).toUpperCase():'?';
+ $('#pickA').textContent=nm('a');$('#pickB').textContent=nm('b');
+}
+
+const dayNo=t=>{const d=new Date(t);return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/DAY)};
+const agoTxt=n=>n<=0?'today':n===1?'yesterday':n+' days ago';
+// st(c): {html, rank (0 overdue, 1 never logged, 2 done/ad hoc), key (sort within rank)}
+function st(c){
+ const mine=logs.filter(l=>l.choreId===c.id);
+ const last=mine.reduce((m,l)=>l.at>(m?.at||0)?l:m,null);
+ const by=last?` by ${esc(nm(last.who))}`:'';
+ const ws=nowWk(),thisWk=mine.filter(l=>l.at>=ws);
+ if(c.perPerson){const all=['a','b'].every(k=>thisWk.some(l=>l.who===k||l.who==='both'));return{rank:all?2:1,key:last?.at||0,html:['a','b'].map(k=>{const d=thisWk.some(l=>l.who===k||l.who==='both');return `<span class="chip ${d?'c-ok':'c-soft'}">${esc(nm(k))} ${d?'done':'to do'}</span>`}).join(' ')}}
+ if(c.freq==='adhoc')return{rank:2,key:last?.at||0,html:last?`<span class="chip c-soft">Last ${agoTxt(dayNo(Date.now())-dayNo(last.at))}${by}</span>${thisWk.length?`<span class="chip c-ok">${thisWk.length}× this week</span>`:''}`:''};
+ if(!last)return{rank:1,key:0,html:'<span class="chip c-soft">Not logged yet</span>'};
+ const age=dayNo(Date.now())-dayNo(last.at),lim=FREQ[c.freq]?.d||7,over=age-lim;
+ if(over>=0)return{rank:0,key:-over,html:`<span class="chip c-due">Done ${agoTxt(age)}${by} · ${over?over+(over===1?' day':' days')+' past due':'due today'}</span>`};
+ return{rank:2,key:last.at,html:`<span class="chip c-ok">Done ${agoTxt(age)}${by}</span>`};
+}
+const status=c=>st(c).html;
+const isDue=c=>st(c).rank<2&&c.freq!=='adhoc';
+
+function renderLog(){
+ if(!chores.length){$('#v-log').innerHTML=gotChores?'<h2>No chores yet</h2><p class="note">Load your 34 chores and settings to get started. You can edit everything afterwards.</p><button class="btn" id="seed">Load our chores</button>':'';return}
+ let h='';
+ const dueN=chores.filter(c=>c.freq!=='adhoc'&&isDue(c)).length;
+ h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div id="logList"></div>`;
+ const ql=q.trim().toLowerCase();let lh='';
+ for(const f of['weekly','fortnightly','monthly','adhoc']){
+  const list=chores.filter(c=>(c.freq||'weekly')===f&&(!ql||String(c.name).toLowerCase().includes(ql))).map(c=>[c,st(c)]).sort(([x,a],[y,b])=>(a.rank-b.rank)||(a.key-b.key)||(x.order??0)-(y.order??0)).map(p=>p[0]);
+  if(!list.length)continue;
+  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button>`).join('');
+ }
+ if(!lh)lh='<p class="note">No jobs match.</p>';
+ if(!$('#logList')){$('#v-log').innerHTML=h;$('#find').value=q}
+ $('#v-log h2').textContent=(dueN?dueN+' jobs waiting':'All caught up');
+ $('#logList').innerHTML=lh;
+}
+
+function weekStreak(test){let n=0,ws=nowWk()-7*DAY;const min=Math.min(...logs.map(l=>l.at),Date.now());while(ws>=wkStart(min)){if(!test(ws))break;n++;ws-=7*DAY}return n}
+function renderWeek(){
+ const ws=nowWk()+wkOff*7*DAY,list=inWk(ws).sort((x,y)=>y.at-x.at),t=tally(list);
+ const lbl=wkOff===0?'This week':wkOff===-1?'Last week':'Week of '+new Date(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+ let h=`<div class="wknav"><button id="wkPrev" aria-label="Previous week">‹</button><h2 style="margin:0">${lbl}</h2><button id="wkNext" aria-label="Next week" ${wkOff>=0?'disabled style="opacity:.3"':''}>›</button></div><div style="height:12px"></div>`;
+ h+='<div class="cards">'+['a','b'].map(k=>`<div class="pc" style="background:${col(k)}"><h3>${esc(nm(k))}</h3><div class="big">${Math.round(t[k].p)}</div><div class="sm">${k==='a'?t.pa:(t.tot?100-t.pa:0)}% of points</div><div class="sm">${fmtT(t[k].m)} · ${t[k].n} jobs</div></div>`).join('')+'</div>';
+ const gap=t.tot?t.pa-S.target:0;
+ let msg='Nothing logged yet this week.';
+ if(t.tot){if(Math.abs(gap)<=5)msg='Right on your agreed split. Nice teamwork.';else{const k=gap>0?'b':'a',T=S.target/100,need=Math.ceil(k==='b'?((1-T)*t.tot-t.b.p)/T:(T*t.tot-t.a.p)/(1-T));msg=`To land on your ${S.target} / ${100-S.target} split, ${esc(nm(k))} could pick up about ${need} more points.`}}
+ h+=`<div class="panel" style="margin-top:10px;color:var(--ink)">${splitBar(t)}<p style="margin:10px 0 0;font-weight:700">${msg}</p></div>`;
+ const mp=chores.find(c=>c.perPerson);
+ if(mp){const d=k=>list.some(l=>l.choreId===mp.id&&(l.who===k||l.who==='both'));h+=`<div class="panel"><b>${esc(mp.name)}</b><div class="meta" style="margin-top:6px;display:flex;gap:8px">${['a','b'].map(k=>`<span class="chip ${d(k)?'c-ok':'c-soft'}">${esc(nm(k))} ${d(k)?'done':'not yet'}</span>`).join('')}</div></div>`}
+ const fair=w=>{const x=tally(inWk(w));return x.tot>0&&Math.abs(x.pa-S.target)<=10};
+ const prep=w=>mp&&['a','b'].every(k=>inWk(w).some(l=>l.choreId===mp.id&&(l.who===k||l.who==='both')));
+ h+=`<h2>Streaks</h2><div class="streaks"><div class="panel"><b>${weekStreak(fair)}</b>weeks in a row near your agreed split</div><div class="panel"><b>${weekStreak(prep)}</b>weeks in a row you both meal prepped</div></div><p class="note">Counts finished weeks only, within 10 points of your target.</p>`;
+ h+=`<h2>Logged</h2><div class="panel">`+(list.length?list.map(l=>`<div class="logi">${icTile(chores.find(c=>c.id===l.choreId)||{})}<div class="grow"><div style="font-weight:800;line-height:1.25">${esc(l.name)}</div><div class="note"><span class="dot" style="background:${col(l.who)}"></span> ${esc(nm(l.who))} · ${new Date(l.at).toLocaleDateString(undefined,{weekday:'short'})} · ${l.who==='both'?Math.round(l.pts/2)+' pts each':l.pts+' pts'}</div></div><button class="x ${armed===l.id?'arm':''}" data-del="${esc(l.id)}" aria-label="Remove">${armed===l.id?'Remove':'✕'}</button></div>`).join(''):'<p class="note" style="margin:0">Nothing yet.</p>')+'</div>';
+ h+='<h2>Recent weeks</h2><div class="panel">';
+ for(let i=0;i<8;i++){const w=nowWk()-i*7*DAY,x=tally(inWk(w));h+=`<div class="hist"><span>${new Date(w).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span>${splitBar(x)}<span style="text-align:right">${x.tot?x.pa+'/'+(100-x.pa):'·'}</span></div>`}
+ h+=`<p class="note" style="margin:4px 0 0">${esc(nm('a'))} blue, ${esc(nm('b'))} coral. Jobs done together give each person half the points and half the time.</p></div>`;
+ $('#v-week').innerHTML=h;
+}
+
+function renderRewards(){
+ const d=new Date();const ms=new Date(d.getFullYear(),d.getMonth(),1).getTime();
+ const mt=tally(logs.filter(l=>l.at>=ms));const tot=Math.round(mt.tot);
+ const team=(S.rewards||[]).filter(r=>r.kind==='team').sort((x,y)=>x.pts-y.pts),solo=(S.rewards||[]).filter(r=>r.kind!=='team');
+ const top=team.length?team[team.length-1].pts:1;
+ let h=`<h2>Team goal for ${d.toLocaleDateString(undefined,{month:'long'})}</h2><div class="panel"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${tot} points together</span><span>${team.find(r=>r.pts>tot)?(team.find(r=>r.pts>tot).pts-tot)+' to next':'All unlocked!'}</span></div><div class="prog"><i style="width:${Math.min(100,tot/top*100)}%"></i></div>`;
+ h+=team.map(r=>`<div class="tier"><span class="n">${r.pts}</span><span class="grow">${esc(r.title)}</span><span class="chip ${tot>=r.pts?'c-ok':'c-soft'}">${tot>=r.pts?'Unlocked':'Locked'}</span></div>`).join('')+'</div>';
+ const lw=nowWk()-7*DAY,x=tally(inWk(lw));
+ h+=`<h2>Personal rewards</h2><div class="panel">${solo.map(r=>`<p style="margin:0 0 8px;font-weight:800">${esc(r.title)}</p>`).join('')}<p class="note" style="margin:0">Last week: ${['a','b'].map(k=>{const p=k==='a'?x.pa:100-x.pa,goal=k==='a'?S.target:100-S.target;return esc(nm(k))+(x.tot&&p>=goal-5?' earned it':' not this time')}).join(', ')}.</p></div>`;
+ h+=`<h2>Edit rewards</h2><p class="note">Ideas to start with. Change them to things you both actually want.</p><div id="rwEdit">${(S.rewards||[]).map((r,i)=>`<div class="erow"><input type="text" data-rw="${i}" data-f="title" value="${esc(r.title)}" aria-label="Reward"><input type="number" data-rw="${i}" data-f="pts" value="${+r.pts||0}" aria-label="Points"><div class="full"><select data-rw="${i}" data-f="kind"><option value="team" ${r.kind==='team'?'selected':''}>Team, monthly points</option><option value="solo" ${r.kind!=='team'?'selected':''}>Personal, weekly share</option></select><button class="btn ghost small" data-rwdel="${i}">Remove</button></div></div>`).join('')}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="rwAdd">Add reward</button><button class="btn" id="rwSave">Save rewards</button></div>`;
+ $('#v-rewards').innerHTML=h;
+}
+
+function renderSetup(){
+ let h=`<h2>You two</h2><div class="panel"><label class="f" for="nA">Person 1</label><input type="text" id="nA" value="${esc(nm('a'))}"><label class="f" for="nB">Person 2</label><input type="text" id="nB" value="${esc(nm('b'))}">
+ <label class="f" for="tg">Agreed split: <span id="tgv">${S.target} / ${100-S.target}</span></label><input type="range" id="tg" min="30" max="70" value="${S.target}">
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost small" data-pre="50">Equal 50 / 50</button><button class="btn ghost small" data-pre="57">By time at home 57 / 43</button></div>
+ <p class="note">Pick this together. "By time at home" is a rough estimate from waking hours spent at home each week.</p><button class="btn" id="saveS">Save</button>
+ <p class="note" style="margin-top:14px">This phone logs as <b>${esc(me?nm(me):'nobody yet')}</b>. <button class="btn ghost small" id="swap">Switch</button> <button class="btn ghost small" id="signout">Sign out</button></p></div>`;
+ h+=`<h2>Chores</h2><p class="note">Points = minutes, ×1.5 with the yuck bonus. Changes save as you go.</p><div id="chEdit">`+chores.map(c=>`<div class="erow" data-id="${esc(c.id)}"><input type="text" data-f="name" value="${esc(c.name)}" aria-label="Chore name"><input type="number" data-f="mins" min="1" value="${+c.mins||0}" aria-label="Minutes"><div class="full"><select data-f="freq">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}" ${c.freq===k?'selected':''}>${v.l}</option>`).join('')}</select><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:14px;min-height:44px"><input type="checkbox" data-f="yuck" ${c.yuck?'checked':''}> Yuck bonus</label><button class="btn ghost small" data-chdel="${esc(c.id)}">Delete</button></div><div class="full"><button class="btn ghost small" data-icopen="${esc(c.id)}">${icTile(c)} Change icon</button></div>${icOpen===c.id?`<div class="icpick">${Object.keys(EMO).map(n=>`<button data-icset="${n}" data-icfor="${esc(c.id)}" class="${icOf(c)===n?'sel':''}" style="background:${T[EMO[n]]}" aria-label="Icon ${n}">${n}</button>`).join('')}</div>`:''}</div>`).join('')+`</div><button class="btn" id="chAdd">Add a chore</button><h2>Start fresh</h2><div class="panel"><p class="note" style="margin-top:0">Clears every logged job so you both go back to 0 points. Your chores, icons, names, split and rewards stay the same. This can't be undone.</p><button class="btn ghost" id="wipe">Clear all points</button></div>`;
+ $('#v-setup').innerHTML=h;
+}
+
+function renderAll(){renderTop();({log:renderLog,week:renderWeek,rewards:renderRewards,setup:()=>{}})[tab]();if(tab==='setup'&&!$('#v-setup').contains(document.activeElement))renderSetup()}
+
+function toast(m,undo){$('#toastMsg').textContent=m;$('#toastUndo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+function boom(x,y,em){const b=document.createElement('div');b.className='boom';b.style.left=x+'px';b.style.top=y+'px';const cs=[em||'✨','🎉','✨','💖','⭐','🫧'];for(let i=0;i<18;i++){const s=document.createElement('span');const a=Math.random()*Math.PI*2,r=70+Math.random()*130;s.textContent=cs[i%cs.length];s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',(Math.sin(a)*r-80)+'px');s.style.setProperty('--rot',(Math.random()*120-60)+'deg');b.appendChild(s)}document.body.appendChild(b);setTimeout(()=>b.remove(),1200)}
+
+function openSheet(c){sheetC=c;sel={who:me||null,ago:0};drawSheet();$('#sheet').classList.add('on')}
+function drawSheet(){const c=sheetC,p=ptsOf(c);
+ $('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p class="note" style="margin:4px 0 0">${fmtT(+c.mins||0)} · ${p} points${c.yuck?' including yuck bonus':''}</p>
+ <div class="opts">${['a','b','both'].map(k=>`<button class="opt ${sel.who===k?'sel':''}" data-who="${k}" style="${sel.who===k?'border-color:'+col(k):''}">${esc(nm(k))}<small>${k==='both'?Math.round(p/2)+' each':p+' pts'}</small></button>`).join('')}</div>
+ <div class="days">${['Today','Yesterday','2 days ago'].map((d,i)=>`<button class="opt ${sel.ago===i?'sel':''}" data-ago="${i}">${d}</button>`).join('')}</div>
+ <button class="go" id="doLog" ${sel.who?'':'disabled style="opacity:.5"'}>Log it</button><button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
+async function doLog(){
+ const c=sheetC;if(!c||!sel.who||!db)return;const p=ptsOf(c);
+ let at=Date.now()-sel.ago*DAY;
+ const data={choreId:c.id,name:c.name,who:sel.who,pts:p,mins:+c.mins||0,at,by:me||''};
+ $('#sheet').classList.remove('on');boom(innerWidth/2,innerHeight*0.6,icOf(c));
+ try{const ref=await db.collection('logs').add(data);lastAdd=ref;toast(`+${sel.who==='both'?Math.round(p/2)+' each':p} points for ${nm(sel.who)}`,true)}catch(e){toast(writeErr(e),false)}
+}
+function writeErr(e){if(e&&e.code==='permission-denied')return 'This account is not allowed to save. Check the email list in the Firebase rules.';if(e&&e.code==='quota_exceeded')return 'Storage is full. Old entries need clearing.';return "Couldn't save. Check your connection and try again."}
+
+async function saveSettings(patch){Object.assign(S,patch);renderAll();try{await db.doc('settings/main').set(structuredClone(S));toast('Saved',false)}catch(e){toast(writeErr(e),false)}}
+async function saveChore(id,patch){const c=chores.find(x=>x.id===id);if(!c)return;const n={...c,...patch};delete n.id;try{await db.collection('chores').doc(id).set(n)}catch(e){toast(writeErr(e),false)}}
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.t){tab=t.dataset.t;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b===t);for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id==='v-'+tab);if(tab==='setup')renderSetup();renderAll();scrollTo(0,0);return}
+ if(t.dataset.c){const c=chores.find(x=>x.id===t.dataset.c);if(c)openSheet(c);return}
+ if(t.dataset.who){sel.who=t.dataset.who;drawSheet();return}
+ if(t.dataset.ago){sel.ago=+t.dataset.ago;drawSheet();return}
+ if(t.id==='doLog'){doLog();return}
+ if(t.id==='cancel'){$('#sheet').classList.remove('on');return}
+ if(t.id==='toastUndo'&&lastAdd){const r=lastAdd;lastAdd=null;$('#toast').classList.remove('on');try{await r.delete();toast('Removed',false)}catch(er){toast(writeErr(er),false)}return}
+ if(t.id==='wkPrev'){wkOff--;armed=null;renderWeek();return}
+ if(t.id==='wkNext'&&wkOff<0){wkOff++;armed=null;renderWeek();return}
+ if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;renderWeek();return}armed=null;try{await db.collection('logs').doc(t.dataset.del).delete()}catch(er){toast(writeErr(er),false)}return}
+ if(t.id==='whoBtn'||t.id==='swap'){$('#pick').classList.add('on');return}
+ if(t.id==='pickA'||t.id==='pickB'){me=t.id==='pickA'?'a':'b';try{localStorage.setItem('ht.me',me)}catch(er){}$('#pick').classList.remove('on');renderAll();if(tab==='setup')renderSetup();return}
+ if(t.dataset.pre){$('#tg').value=t.dataset.pre;$('#tgv').textContent=t.dataset.pre+' / '+(100-t.dataset.pre);return}
+ if(t.id==='saveS'){saveSettings({names:{a:$('#nA').value.trim()||'Person 1',b:$('#nB').value.trim()||'Person 2'},target:+$('#tg').value});renderSetup();return}
+ if(t.dataset.chdel){if(t.textContent!=='Sure?'){t.textContent='Sure?';return}try{await db.collection('chores').doc(t.dataset.chdel).delete()}catch(er){toast(writeErr(er),false)}return}
+ if(t.dataset.icopen){icOpen=icOpen===t.dataset.icopen?null:t.dataset.icopen;renderSetup();return}
+ if(t.dataset.icset){const id=t.dataset.icfor;icOpen=null;await saveChore(id,{icon:t.dataset.icset});renderSetup();return}
+ if(t.id==='seed'){t.disabled=true;t.textContent='Loading…';try{for(const c of STARTER){const {id,...d}=c;await db.collection('chores').doc(id).set(d)}const st=await db.doc('settings/main').get();if(!st.exists)await db.doc('settings/main').set(SEEDSET)}catch(er){toast(writeErr(er),false);t.disabled=false;t.textContent='Load our chores'}return}
+ if(t.id==='signout'){try{await firebase.auth().signOut()}catch(er){}location.reload();return}
+ if(t.id==='wipe'){if(t.dataset.arm!=='1'){t.dataset.arm='1';t.textContent='Tap again to clear everything';t.style.background='var(--due)';t.style.color='#fff';return}t.disabled=true;t.textContent='Clearing…';try{const s=await db.collection('logs').get();for(const d of s.docs)await db.collection('logs').doc(d.id).delete();toast('All clear. Fresh start!',false)}catch(er){toast(writeErr(er),false)}renderSetup();return}
+ if(t.id==='chAdd'){const id='c'+Date.now().toString(36);try{await db.collection('chores').doc(id).set({name:'New chore',mins:10,freq:'weekly',yuck:false,order:999})}catch(er){toast(writeErr(er),false)}renderSetup();return}
+ if(t.id==='rwAdd'){readRw();S.rewards.push({pts:1000,title:'New reward',kind:'team'});renderRewards();return}
+ if(t.dataset.rwdel){readRw();S.rewards.splice(+t.dataset.rwdel,1);renderRewards();return}
+ if(t.id==='rwSave'){readRw();saveSettings({rewards:S.rewards});return}
+});
+function readRw(){for(const el of document.querySelectorAll('[data-rw]')){const r=S.rewards[+el.dataset.rw];if(r)r[el.dataset.f]=el.dataset.f==='pts'?(+el.value||0):el.value}}
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')});
+document.addEventListener('change',e=>{
+ const el=e.target;
+ if(el.id==='tg'){$('#tgv').textContent=el.value+' / '+(100-el.value);return}
+ const row=el.closest('#chEdit .erow');if(!row||!el.dataset.f)return;
+ const f=el.dataset.f,v=f==='yuck'?el.checked:f==='mins'?Math.max(1,+el.value||1):el.value;
+ saveChore(row.dataset.id,{[f]:v});
+});
+document.addEventListener('input',e=>{if(e.target.id==='find'){q=e.target.value;renderLog();return}if(e.target.id==='tg')$('#tgv').textContent=e.target.value+' / '+(100-e.target.value)});
+
+renderAll();
+function start(){
+ const timer=setTimeout(()=>setStatus("Can't reach your data yet. Check your connection."),10000);
+ db=firebase.firestore();
+ const done=()=>{if(gotChores&&gotLogs){clearTimeout(timer);setStatus('')}};
+ const fail=m=>e=>{clearTimeout(timer);setStatus(e&&e.code==='permission-denied'?'This account is not on the allowed list yet.':m)};
+ db.collection('chores').onSnapshot({includeMetadataChanges:true},s=>{chores=s.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(x.order??0)-(y.order??0));if(!s.metadata.fromCache){gotChores=true;done()}renderAll()},fail("Couldn't load chores."));
+ db.collection('logs').where('at','>=',Date.now()-26*7*DAY).onSnapshot({includeMetadataChanges:true},s=>{logs=s.docs.map(d=>({id:d.id,...d.data()})).filter(l=>typeof l.at==='number');if(!s.metadata.fromCache){gotLogs=true;done()}renderAll()},fail("Couldn't load the log."));
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...structuredClone(DEF),...structuredClone(s.data())}}renderAll();if(tab==='setup'&&!$('#v-setup').contains(document.activeElement))renderSetup()},()=>{});
+}
+(()=>{
+ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){setStatus('App not configured yet.');return}
+ firebase.initializeApp(FIREBASE_CONFIG);
+ try{firebase.firestore().enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+ let started=false;
+ $('#pick').classList.remove('on');
+ firebase.auth().onAuthStateChanged(u=>{
+  if(!u){$('#login').classList.add('on');setStatus('');return}
+  $('#login').classList.remove('on');
+  if(!me)$('#pick').classList.add('on');
+  if(!started){started=true;start()}
+ });
+ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();$('#lErr').textContent='Signing in…';
+  try{await firebase.auth().signInWithEmailAndPassword($('#lE').value.trim(),$('#lP').value);$('#lErr').textContent=''}
+  catch(er){$('#lErr').textContent=/password|credential|user-not-found/.test(er&&er.code||'')?'That email or password is not right.':"Couldn't sign in. Check your connection."}});
+})();
+}
+</script>
+</body>
+</html>
