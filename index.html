@@ -21,7 +21,7 @@
 --card:light-dark(#ffffff,#2a1f31);--soft:light-dark(#fbeef5,#33263b);--line:light-dark(#f3dfe9,#3d2f45);
 --a:#5b8cff;--b:#ff6f91;--both:#a77bff;--ok:light-dark(#2f9e6a,#6ee0a6);--due:light-dark(#e2476b,#ff8aa6);
 --shadow:0 6px 18px light-dark(rgba(160,70,120,.10),rgba(0,0,0,.35));--r:22px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.05;margin:0;font-weight:600}
@@ -67,6 +67,7 @@ h2:first-child{margin-top:6px}
 .icpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;width:100%}
 .icpick button{height:46px;border-radius:14px;font-size:24px;border:3px solid transparent}
 .icpick button.sel{border-color:var(--pinkd)}
+.rf{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin:0 -2px}.rf button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:13px;color:var(--mute)}.rf button.on{background:var(--pinkd);color:#fff}
 .pts{font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;text-align:center;line-height:1;background:var(--soft);border-radius:16px;padding:8px 10px;min-width:54px}
 .pts small{display:block;font:800 10px Nunito,sans-serif;color:var(--mute);margin-top:2px}
 .tabs{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:var(--card);border-radius:28px;box-shadow:0 10px 30px light-dark(rgba(160,70,120,.22),rgba(0,0,0,.5));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;z-index:5}
@@ -183,7 +184,7 @@ const DEF={names:{a:'Aals',b:'Bea'},target:55,rewards:[
  {pts:3800,title:'A day trip or weekend treat',kind:'team'},
  {pts:0,title:'Hit your share this week: you pick the film or a lie-in',kind:'solo'}]};
 let db=null,chores=[],logs=[],S=structuredClone(DEF),me=null,tab='log',wkOff=0,sheetC=null,sel={who:null,ago:0},lastAdd=null,armed=null,ro=false;
-let icOpen=null,q='',gotChores=false,gotLogs=false;
+let resF='all',icOpen=null,q='',gotChores=false,gotLogs=false;
 try{me=localStorage.getItem('ht.me')}catch(e){}
 const nm=k=>k==='both'?'Together':(S.names?.[k]||k);
 const col=k=>k==='a'?'var(--a)':k==='b'?'var(--b)':'var(--both)';
@@ -222,22 +223,26 @@ function st(c){
  return{rank:2,key:last.at,html:`<span class="chip c-ok">Done ${agoTxt(age)}${by}</span>`};
 }
 const status=c=>st(c).html;
+const resName=k=>k==='both'?'Team AB':nm(k);
+const resChip=c=>c.res&&c.res.who?`<span class="chip" style="background:color-mix(in srgb,${col(c.res.who)} 18%,transparent);color:${col(c.res.who)}">🔖 Reserved by ${esc(resName(c.res.who))}</span>`:'';
 const isDue=c=>st(c).rank<2&&c.freq!=='adhoc';
 
 function renderLog(){
  if(!chores.length){$('#v-log').innerHTML=gotChores?'<h2>No chores yet</h2><p class="note">Load your 34 chores and settings to get started. You can edit everything afterwards.</p><button class="btn" id="seed">Load our chores</button>':'';return}
  let h='';
  const dueN=chores.filter(c=>c.freq!=='adhoc'&&isDue(c)).length;
- h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div id="logList"></div>`;
+ h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div class="rf" id="rf"></div><div id="logList"></div>`;
  const ql=q.trim().toLowerCase();let lh='';
  for(const f of['weekly','fortnightly','monthly','adhoc']){
-  const list=chores.filter(c=>(c.freq||'weekly')===f&&(!ql||String(c.name).toLowerCase().includes(ql))).map(c=>[c,st(c)]).sort(([x,a],[y,b])=>(a.rank-b.rank)||(a.key-b.key)||(x.order??0)-(y.order??0)).map(p=>p[0]);
+  const list=chores.filter(c=>(c.freq||'weekly')===f&&(!ql||String(c.name).toLowerCase().includes(ql))&&(resF==='all'||(resF==='free'?!(c.res&&c.res.who):(c.res&&c.res.who===resF)))).map(c=>[c,st(c)]).sort(([x,a],[y,b])=>(a.rank-b.rank)||(a.key-b.key)||(x.order??0)-(y.order??0)).map(p=>p[0]);
   if(!list.length)continue;
-  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button>`).join('');
+  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}${resChip(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button>`).join('');
  }
  if(!lh)lh='<p class="note">No jobs match.</p>';
  if(!$('#logList')){$('#v-log').innerHTML=h;$('#find').value=q}
  $('#v-log h2').textContent=(dueN?dueN+' jobs waiting':'All caught up');
+ const cnt=k=>chores.filter(c=>k==='free'?!(c.res&&c.res.who):(c.res&&c.res.who===k)).length;
+ $('#rf').innerHTML=[['all','All'],['free','Not reserved'],['a',nm('a')],['b',nm('b')],['both','Team AB']].map(([k,l])=>`<button class="${resF===k?'on':''}" data-rf="${k}">${esc(l)}${k==='all'?'':' · '+cnt(k)}</button>`).join('');
  $('#logList').innerHTML=lh;
 }
 
@@ -296,13 +301,18 @@ function drawSheet(){const c=sheetC,p=ptsOf(c);
  $('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p class="note" style="margin:4px 0 0">${fmtT(+c.mins||0)} · ${p} points${c.yuck?' including yuck bonus':''}</p>
  <div class="opts">${['a','b','both'].map(k=>`<button class="opt ${sel.who===k?'sel':''}" data-who="${k}" style="${sel.who===k?'border-color:'+col(k):''}">${esc(nm(k))}<small>${k==='both'?Math.round(p/2)+' each':p+' pts'}</small></button>`).join('')}</div>
  <div class="days">${['Today','Yesterday','2 days ago'].map((d,i)=>`<button class="opt ${sel.ago===i?'sel':''}" data-ago="${i}">${d}</button>`).join('')}</div>
- <button class="go" id="doLog" ${sel.who?'':'disabled style="opacity:.5"'}>Log it</button><button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
+ <button class="go" id="doLog" ${sel.who?'':'disabled style="opacity:.5"'}>Log it</button>
+ <p style="margin:16px 0 0;font-weight:800">🔖 Not done yet? Reserve it for this week</p>
+ <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
+ ${c.res&&c.res.who?'<button class="btn ghost" data-res="none" style="width:100%">Remove reservation</button>':''}
+ <button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
+async function setRes(c,who){try{const ref=db.collection('chores').doc(c.id);if(who==='none')await ref.update({res:firebase.firestore.FieldValue.delete()});else await ref.set({res:{who,at:Date.now(),by:me||''}},{merge:true});toast(who==='none'?'Reservation removed':'Reserved by '+resName(who),false)}catch(e){toast(writeErr(e),false)}}
 async function doLog(){
  const c=sheetC;if(!c||!sel.who||!db)return;const p=ptsOf(c);
  let at=Date.now()-sel.ago*DAY;
  const data={choreId:c.id,name:c.name,who:sel.who,pts:p,mins:+c.mins||0,at,by:me||''};
  $('#sheet').classList.remove('on');boom(innerWidth/2,innerHeight*0.6,icOf(c));
- try{const ref=await db.collection('logs').add(data);lastAdd=ref;toast(`+${sel.who==='both'?Math.round(p/2)+' each':p} points for ${nm(sel.who)}`,true)}catch(e){toast(writeErr(e),false)}
+ try{const ref=await db.collection('logs').add(data);lastAdd=ref;if(c.res&&c.res.who)db.collection('chores').doc(c.id).update({res:firebase.firestore.FieldValue.delete()}).catch(()=>{});toast(`+${sel.who==='both'?Math.round(p/2)+' each':p} points for ${nm(sel.who)}`,true)}catch(e){toast(writeErr(e),false)}
 }
 function writeErr(e){if(e&&e.code==='permission-denied')return 'This account is not allowed to save. Check the email list in the Firebase rules.';if(e&&e.code==='quota_exceeded')return 'Storage is full. Old entries need clearing.';return "Couldn't save. Check your connection and try again."}
 
@@ -315,6 +325,8 @@ document.addEventListener('click',async e=>{
  if(t.dataset.c){const c=chores.find(x=>x.id===t.dataset.c);if(c)openSheet(c);return}
  if(t.dataset.who){sel.who=t.dataset.who;drawSheet();return}
  if(t.dataset.ago){sel.ago=+t.dataset.ago;drawSheet();return}
+ if(t.dataset.res){const c=sheetC;$('#sheet').classList.remove('on');if(c)setRes(c,t.dataset.res);return}
+ if(t.dataset.rf){resF=t.dataset.rf;renderLog();return}
  if(t.id==='doLog'){doLog();return}
  if(t.id==='cancel'){$('#sheet').classList.remove('on');return}
  if(t.id==='toastUndo'&&lastAdd){const r=lastAdd;lastAdd=null;$('#toast').classList.remove('on');try{await r.delete();toast('Removed',false)}catch(er){toast(writeErr(er),false)}return}
