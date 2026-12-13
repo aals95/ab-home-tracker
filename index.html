@@ -67,6 +67,7 @@ h2:first-child{margin-top:6px}
 .icpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;width:100%}
 .icpick button{height:46px;border-radius:14px;font-size:24px;border:3px solid transparent}
 .icpick button.sel{border-color:var(--pinkd)}
+.rw{display:flex;gap:8px;margin-bottom:10px}.rw .row{margin:0;flex:1}.bk{flex:none;width:64px;border-radius:var(--r);background:var(--card);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:11px;color:var(--mute);padding:4px}.bk span{font-size:22px;line-height:1}.bk.on{color:#fff}.bk small{font-size:11px;line-height:1.1;text-align:center}
 .rf{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 6px;margin:0 -2px}.rf button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-weight:800;font-size:13px;color:var(--mute)}.rf button.on{background:var(--pinkd);color:#fff}
 .pts{font-family:Fredoka,sans-serif;font-weight:600;font-size:18px;text-align:center;line-height:1;background:var(--soft);border-radius:16px;padding:8px 10px;min-width:54px}
 .pts small{display:block;font:800 10px Nunito,sans-serif;color:var(--mute);margin-top:2px}
@@ -231,12 +232,12 @@ function renderLog(){
  if(!chores.length){$('#v-log').innerHTML=gotChores?'<h2>No chores yet</h2><p class="note">Load your 34 chores and settings to get started. You can edit everything afterwards.</p><button class="btn" id="seed">Load our chores</button>':'';return}
  let h='';
  const dueN=chores.filter(c=>c.freq!=='adhoc'&&isDue(c)).length;
- h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div class="rf" id="rf"></div><div id="logList"></div>`;
+ h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done, or 🔖 to reserve it for this week. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div class="rf" id="rf"></div><div id="logList"></div>`;
  const ql=q.trim().toLowerCase();let lh='';
  for(const f of['weekly','fortnightly','monthly','adhoc']){
   const list=chores.filter(c=>(c.freq||'weekly')===f&&(!ql||String(c.name).toLowerCase().includes(ql))&&(resF==='all'||(resF==='free'?!(c.res&&c.res.who):(c.res&&c.res.who===resF)))).map(c=>[c,st(c)]).sort(([x,a],[y,b])=>(a.rank-b.rank)||(a.key-b.key)||(x.order??0)-(y.order??0)).map(p=>p[0]);
   if(!list.length)continue;
-  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}${resChip(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button>`).join('');
+  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<div class="rw"><button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}${resChip(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button><button class="bk ${c.res&&c.res.who?'on':''}" data-bk="${esc(c.id)}" aria-label="Reserve ${esc(c.name)}" style="${c.res&&c.res.who?'background:'+col(c.res.who):''}"><span>🔖</span><small>${c.res&&c.res.who?esc(resName(c.res.who)):'Reserve'}</small></button></div>`).join('');
  }
  if(!lh)lh='<p class="note">No jobs match.</p>';
  if(!$('#logList')){$('#v-log').innerHTML=h;$('#find').value=q}
@@ -306,6 +307,10 @@ function drawSheet(){const c=sheetC,p=ptsOf(c);
  <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
  ${c.res&&c.res.who?'<button class="btn ghost" data-res="none" style="width:100%">Remove reservation</button>':''}
  <button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
+function openRes(c){sheetC=c;$('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p style="margin:12px 0 0;font-weight:800">🔖 Reserve it for this week</p>
+ <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
+ ${c.res&&c.res.who?'<button class="btn ghost" data-res="none" style="width:100%">Remove reservation</button>':''}
+ <button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`;$('#sheet').classList.add('on')}
 async function setRes(c,who){try{const ref=db.collection('chores').doc(c.id);if(who==='none')await ref.update({res:firebase.firestore.FieldValue.delete()});else await ref.set({res:{who,at:Date.now(),by:me||''}},{merge:true});toast(who==='none'?'Reservation removed':'Reserved by '+resName(who),false)}catch(e){toast(writeErr(e),false)}}
 async function doLog(){
  const c=sheetC;if(!c||!sel.who||!db)return;const p=ptsOf(c);
@@ -326,6 +331,7 @@ document.addEventListener('click',async e=>{
  if(t.dataset.who){sel.who=t.dataset.who;drawSheet();return}
  if(t.dataset.ago){sel.ago=+t.dataset.ago;drawSheet();return}
  if(t.dataset.res){const c=sheetC;$('#sheet').classList.remove('on');if(c)setRes(c,t.dataset.res);return}
+ if(t.dataset.bk){const c=chores.find(x=>x.id===t.dataset.bk);if(c)openRes(c);return}
  if(t.dataset.rf){resF=t.dataset.rf;renderLog();return}
  if(t.id==='doLog'){doLog();return}
  if(t.id==='cancel'){$('#sheet').classList.remove('on');return}
