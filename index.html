@@ -232,12 +232,12 @@ function renderLog(){
  if(!chores.length){$('#v-log').innerHTML=gotChores?'<h2>No chores yet</h2><p class="note">Load your 34 chores and settings to get started. You can edit everything afterwards.</p><button class="btn" id="seed">Load our chores</button>':'';return}
  let h='';
  const dueN=chores.filter(c=>c.freq!=='adhoc'&&isDue(c)).length;
- h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job when it's done, or 🔖 to reserve it for this week. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div class="rf" id="rf"></div><div id="logList"></div>`;
+ h+=`<h2>${dueN?dueN+' jobs waiting':'All caught up'}</h2><p class="note" style="margin:-4px 0 8px">Tap a job to log it or reserve it. ★ = yuck bonus (×1.5 points).</p><input class="find" id="find" type="search" placeholder="Find a job…" aria-label="Find a job"><div class="rf" id="rf"></div><div id="logList"></div>`;
  const ql=q.trim().toLowerCase();let lh='';
  for(const f of['weekly','fortnightly','monthly','adhoc']){
   const list=chores.filter(c=>(c.freq||'weekly')===f&&(!ql||String(c.name).toLowerCase().includes(ql))&&(resF==='all'||(resF==='free'?!(c.res&&c.res.who):(c.res&&c.res.who===resF)))).map(c=>[c,st(c)]).sort(([x,a],[y,b])=>(a.rank-b.rank)||(a.key-b.key)||(x.order??0)-(y.order??0)).map(p=>p[0]);
   if(!list.length)continue;
-  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<div class="rw"><button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}${resChip(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button><button class="bk ${c.res&&c.res.who?'on':''}" data-bk="${esc(c.id)}" aria-label="Reserve ${esc(c.name)}" style="${c.res&&c.res.who?'background:'+col(c.res.who):''}"><span>🔖</span><small>${c.res&&c.res.who?esc(resName(c.res.who)):'Reserve'}</small></button></div>`).join('');
+  lh+=`<h2>${FREQ[f].l}</h2>`+list.map(c=>`<button class="row" data-c="${esc(c.id)}">${icTile(c)}<div class="grow"><div class="nm">${esc(c.name)}</div><div class="meta"><span>${fmtT(+c.mins||0)}</span>${c.yuck?'<span class="yuck">★ yuck bonus</span>':''}${status(c)}${resChip(c)}</div></div><div class="pts">${ptsOf(c)}<small>pts</small></div></button>`).join('');
  }
  if(!lh)lh='<p class="note">No jobs match.</p>';
  if(!$('#logList')){$('#v-log').innerHTML=h;$('#find').value=q}
