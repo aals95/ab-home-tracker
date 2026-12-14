@@ -297,16 +297,21 @@ function renderAll(){renderTop();({log:renderLog,week:renderWeek,rewards:renderR
 function toast(m,undo){$('#toastMsg').textContent=m;$('#toastUndo').style.display=undo?'':'none';$('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
 function boom(x,y,em){const b=document.createElement('div');b.className='boom';b.style.left=x+'px';b.style.top=y+'px';const cs=[em||'✨','🎉','✨','💖','⭐','🫧'];for(let i=0;i<18;i++){const s=document.createElement('span');const a=Math.random()*Math.PI*2,r=70+Math.random()*130;s.textContent=cs[i%cs.length];s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',(Math.sin(a)*r-80)+'px');s.style.setProperty('--rot',(Math.random()*120-60)+'deg');b.appendChild(s)}document.body.appendChild(b);setTimeout(()=>b.remove(),1200)}
 
-function openSheet(c){sheetC=c;sel={who:me||null,ago:0};drawSheet();$('#sheet').classList.add('on')}
+function openSheet(c){sheetC=c;unArm=null;sel={who:me||null,ago:0};drawSheet();$('#sheet').classList.add('on')}
 function drawSheet(){const c=sheetC,p=ptsOf(c);
  $('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p class="note" style="margin:4px 0 0">${fmtT(+c.mins||0)} · ${p} points${c.yuck?' including yuck bonus':''}</p>
  <div class="opts">${['a','b','both'].map(k=>`<button class="opt ${sel.who===k?'sel':''}" data-who="${k}" style="${sel.who===k?'border-color:'+col(k):''}">${esc(nm(k))}<small>${k==='both'?Math.round(p/2)+' each':p+' pts'}</small></button>`).join('')}</div>
  <div class="days">${['Today','Yesterday','2 days ago'].map((d,i)=>`<button class="opt ${sel.ago===i?'sel':''}" data-ago="${i}">${d}</button>`).join('')}</div>
  <button class="go" id="doLog" ${sel.who?'':'disabled style="opacity:.5"'}>Log it</button>
+ ${unlogHtml(c)}
  <p style="margin:16px 0 0;font-weight:800">🔖 Not done yet? Reserve it for this week</p>
  <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
  ${c.res&&c.res.who?'<button class="btn ghost" data-res="none" style="width:100%">Remove reservation</button>':''}
  <button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
+let unArm=null;
+function unlogHtml(c){const L=logs.filter(l=>l.choreId===c.id).sort((x,y)=>y.at-x.at).slice(0,3);if(!L.length)return'';
+ const day=at=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/DAY);return d<=0?'Today':d===1?'Yesterday':d+' days ago'};
+ return `<p style="margin:16px 0 0;font-weight:800">↩️ Logged by accident?</p>`+L.map(l=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div class="grow" style="flex:1;font-size:14px"><b>${esc(nm(l.who))}</b> · ${day(l.at)} · ${l.who==='both'?Math.round(l.pts/2)+' each':l.pts+' pts'}</div><button class="btn ghost" data-unlog="${l.id}" style="${unArm===l.id?'background:var(--due);color:#fff':''}">${unArm===l.id?'Tap again to clear':'Clear logged task'}</button></div>`).join('')}
 function openRes(c){sheetC=c;$('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p style="margin:12px 0 0;font-weight:800">🔖 Reserve it for this week</p>
  <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
  ${c.res&&c.res.who?'<button class="btn ghost" data-res="none" style="width:100%">Remove reservation</button>':''}
@@ -338,6 +343,7 @@ document.addEventListener('click',async e=>{
  if(t.id==='toastUndo'&&lastAdd){const r=lastAdd;lastAdd=null;$('#toast').classList.remove('on');try{await r.delete();toast('Removed',false)}catch(er){toast(writeErr(er),false)}return}
  if(t.id==='wkPrev'){wkOff--;armed=null;renderWeek();return}
  if(t.id==='wkNext'&&wkOff<0){wkOff++;armed=null;renderWeek();return}
+ if(t.dataset.unlog){const id=t.dataset.unlog;if(unArm!==id){unArm=id;drawSheet();return}unArm=null;$('#sheet').classList.remove('on');try{await db.collection('logs').doc(id).delete();toast('Log cleared, points removed',false)}catch(er){toast(writeErr(er),false)}return}
  if(t.dataset.del){if(armed!==t.dataset.del){armed=t.dataset.del;renderWeek();return}armed=null;try{await db.collection('logs').doc(t.dataset.del).delete()}catch(er){toast(writeErr(er),false)}return}
  if(t.id==='whoBtn'||t.id==='swap'){$('#pick').classList.add('on');return}
  if(t.id==='pickA'||t.id==='pickB'){me=t.id==='pickA'?'a':'b';try{localStorage.setItem('ht.me',me)}catch(er){}$('#pick').classList.remove('on');renderAll();if(tab==='setup')renderSetup();return}
