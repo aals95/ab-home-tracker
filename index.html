@@ -191,7 +191,10 @@ const nm=k=>k==='both'?'Together':(S.names?.[k]||k);
 const col=k=>k==='a'?'var(--a)':k==='b'?'var(--b)':'var(--both)';
 const ptsOf=c=>Math.round((+c.mins||0)*(c.yuck?1.5:1));
 const fmtT=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?h+'h '+String(r).padStart(2,'0')+'m':r+'m'};
-const wkStart=t=>{const d=new Date(t);d.setHours(0,0,0,0);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return d.getTime()};
+const TZ='Europe/London',ukF=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'});
+const ukParts=t=>{const o={};for(const x of ukF.formatToParts(new Date(t)))o[x.type]=+x.value;return o};
+const ukMid=(y,m,d)=>{const g=Date.UTC(y,m-1,d,12);return Date.UTC(y,m-1,d)-(ukParts(g).hour-12)*3600000};
+const wkStart=t=>{const p=ukParts(t);const w=(new Date(Date.UTC(p.year,p.month-1,p.day)).getUTCDay()+6)%7;return ukMid(p.year,p.month,p.day-w)};
 const nowWk=()=>wkStart(Date.now());
 const share=(l,k)=>l.who==='both'?0.5:(l.who===k?1:0);
 function tally(list){const r={a:{p:0,m:0,n:0},b:{p:0,m:0,n:0}};for(const l of list)for(const k of['a','b']){const s=share(l,k);if(s){r[k].p+=l.pts*s;r[k].m+=l.mins*s;r[k].n++}}const tot=r.a.p+r.b.p;r.pa=tot?Math.round(r.a.p/tot*100):0;r.tot=tot;return r}
@@ -208,7 +211,7 @@ function renderTop(){
  $('#pickA').textContent=nm('a');$('#pickB').textContent=nm('b');
 }
 
-const dayNo=t=>{const d=new Date(t);return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/DAY)};
+const dayNo=t=>{const p=ukParts(t);return Math.round(Date.UTC(p.year,p.month-1,p.day)/DAY)};
 const agoTxt=n=>n<=0?'today':n===1?'yesterday':n+' days ago';
 // st(c): {html, rank (0 overdue, 1 never logged, 2 done/ad hoc), key (sort within rank)}
 function st(c){
@@ -250,7 +253,7 @@ function renderLog(){
 function weekStreak(test){let n=0,ws=nowWk()-7*DAY;const min=Math.min(...logs.map(l=>l.at),Date.now());while(ws>=wkStart(min)){if(!test(ws))break;n++;ws-=7*DAY}return n}
 function renderWeek(){
  const ws=nowWk()+wkOff*7*DAY,list=inWk(ws).sort((x,y)=>y.at-x.at),t=tally(list);
- const lbl=wkOff===0?'This week':wkOff===-1?'Last week':'Week of '+new Date(ws).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+ const lbl=wkOff===0?'This week':wkOff===-1?'Last week':'Week of '+new Date(ws).toLocaleDateString(undefined,{timeZone:TZ,day:'numeric',month:'short'});
  let h=`<div class="wknav"><button id="wkPrev" aria-label="Previous week">‹</button><h2 style="margin:0">${lbl}</h2><button id="wkNext" aria-label="Next week" ${wkOff>=0?'disabled style="opacity:.3"':''}>›</button></div><div style="height:12px"></div>`;
  h+='<div class="cards">'+['a','b'].map(k=>`<div class="pc" style="background:${col(k)}"><h3>${esc(nm(k))}</h3><div class="big">${Math.round(t[k].p)}</div><div class="sm">${k==='a'?t.pa:(t.tot?100-t.pa:0)}% of points</div><div class="sm">${fmtT(t[k].m)} · ${t[k].n} jobs</div></div>`).join('')+'</div>';
  const gap=t.tot?t.pa-S.target:0;
@@ -262,9 +265,9 @@ function renderWeek(){
  const fair=w=>{const x=tally(inWk(w));return x.tot>0&&Math.abs(x.pa-S.target)<=10};
  const prep=w=>mp&&['a','b'].every(k=>inWk(w).some(l=>l.choreId===mp.id&&(l.who===k||l.who==='both')));
  h+=`<h2>Streaks</h2><div class="streaks"><div class="panel"><b>${weekStreak(fair)}</b>weeks in a row near your agreed split</div><div class="panel"><b>${weekStreak(prep)}</b>weeks in a row you both meal prepped</div></div><p class="note">Counts finished weeks only, within 10 points of your target.</p>`;
- h+=`<h2>Logged</h2><div class="panel">`+(list.length?list.map(l=>`<div class="logi">${icTile(chores.find(c=>c.id===l.choreId)||{})}<div class="grow"><div style="font-weight:800;line-height:1.25">${esc(l.name)}</div><div class="note"><span class="dot" style="background:${col(l.who)}"></span> ${esc(nm(l.who))} · ${new Date(l.at).toLocaleDateString(undefined,{weekday:'short'})} · ${l.who==='both'?Math.round(l.pts/2)+' pts each':l.pts+' pts'}</div></div><button class="x ${armed===l.id?'arm':''}" data-del="${esc(l.id)}" aria-label="Remove">${armed===l.id?'Remove':'✕'}</button></div>`).join(''):'<p class="note" style="margin:0">Nothing yet.</p>')+'</div>';
+ h+=`<h2>Logged</h2><div class="panel">`+(list.length?list.map(l=>`<div class="logi">${icTile(chores.find(c=>c.id===l.choreId)||{})}<div class="grow"><div style="font-weight:800;line-height:1.25">${esc(l.name)}</div><div class="note"><span class="dot" style="background:${col(l.who)}"></span> ${esc(nm(l.who))} · ${new Date(l.at).toLocaleDateString(undefined,{timeZone:TZ,weekday:'short'})} · ${l.who==='both'?Math.round(l.pts/2)+' pts each':l.pts+' pts'}</div></div><button class="x ${armed===l.id?'arm':''}" data-del="${esc(l.id)}" aria-label="Remove">${armed===l.id?'Remove':'✕'}</button></div>`).join(''):'<p class="note" style="margin:0">Nothing yet.</p>')+'</div>';
  h+='<h2>Recent weeks</h2><div class="panel">';
- for(let i=0;i<8;i++){const w=nowWk()-i*7*DAY,x=tally(inWk(w));h+=`<div class="hist"><span>${new Date(w).toLocaleDateString(undefined,{day:'numeric',month:'short'})}</span>${splitBar(x)}<span style="text-align:right">${x.tot?x.pa+'/'+(100-x.pa):'·'}</span></div>`}
+ for(let i=0;i<8;i++){const w=nowWk()-i*7*DAY,x=tally(inWk(w));h+=`<div class="hist"><span>${new Date(w).toLocaleDateString(undefined,{timeZone:TZ,day:'numeric',month:'short'})}</span>${splitBar(x)}<span style="text-align:right">${x.tot?x.pa+'/'+(100-x.pa):'·'}</span></div>`}
  h+=`<p class="note" style="margin:4px 0 0">${esc(nm('a'))} blue, ${esc(nm('b'))} coral. Jobs done together give each person half the points and half the time.</p></div>`;
  $('#v-week').innerHTML=h;
 }
@@ -274,7 +277,7 @@ function renderRewards(){
  const mt=tally(logs.filter(l=>l.at>=ms));const tot=Math.round(mt.tot);
  const team=(S.rewards||[]).filter(r=>r.kind==='team').sort((x,y)=>x.pts-y.pts),solo=(S.rewards||[]).filter(r=>r.kind!=='team');
  const top=team.length?team[team.length-1].pts:1;
- let h=`<h2>Team goal for ${d.toLocaleDateString(undefined,{month:'long'})}</h2><div class="panel"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${tot} points together</span><span>${team.find(r=>r.pts>tot)?(team.find(r=>r.pts>tot).pts-tot)+' to next':'All unlocked!'}</span></div><div class="prog"><i style="width:${Math.min(100,tot/top*100)}%"></i></div>`;
+ let h=`<h2>Team goal for ${d.toLocaleDateString(undefined,{timeZone:TZ,month:'long'})}</h2><div class="panel"><div style="display:flex;justify-content:space-between;font-weight:800"><span>${tot} points together</span><span>${team.find(r=>r.pts>tot)?(team.find(r=>r.pts>tot).pts-tot)+' to next':'All unlocked!'}</span></div><div class="prog"><i style="width:${Math.min(100,tot/top*100)}%"></i></div>`;
  h+=team.map(r=>`<div class="tier"><span class="n">${r.pts}</span><span class="grow">${esc(r.title)}</span><span class="chip ${tot>=r.pts?'c-ok':'c-soft'}">${tot>=r.pts?'Unlocked':'Locked'}</span></div>`).join('')+'</div>';
  const lw=nowWk()-7*DAY,x=tally(inWk(lw));
  h+=`<h2>Personal rewards</h2><div class="panel">${solo.map(r=>`<p style="margin:0 0 8px;font-weight:800">${esc(r.title)}</p>`).join('')}<p class="note" style="margin:0">Last week: ${['a','b'].map(k=>{const p=k==='a'?x.pa:100-x.pa,goal=k==='a'?S.target:100-S.target;return esc(nm(k))+(x.tot&&p>=goal-5?' earned it':' not this time')}).join(', ')}.</p></div>`;
@@ -310,7 +313,7 @@ function drawSheet(){const c=sheetC,p=ptsOf(c);
  <button class="btn ghost" id="cancel" style="width:100%;margin-top:8px">Cancel</button>`}
 let unArm=null;
 function unlogHtml(c){const L=logs.filter(l=>l.choreId===c.id).sort((x,y)=>y.at-x.at).slice(0,3);if(!L.length)return'';
- const day=at=>{const d=Math.round((new Date().setHours(0,0,0,0)-new Date(at).setHours(0,0,0,0))/DAY);return d<=0?'Today':d===1?'Yesterday':d+' days ago'};
+ const day=at=>{const d=dayNo(Date.now())-dayNo(at);return d<=0?'Today':d===1?'Yesterday':d+' days ago'};
  return `<p style="margin:16px 0 0;font-weight:800">↩️ Logged by accident?</p>`+L.map(l=>`<div style="display:flex;align-items:center;gap:10px;margin-top:8px"><div class="grow" style="flex:1;font-size:14px"><b>${esc(nm(l.who))}</b> · ${day(l.at)} · ${l.who==='both'?Math.round(l.pts/2)+' each':l.pts+' pts'}</div><button class="btn ghost" data-unlog="${l.id}" style="${unArm===l.id?'background:var(--due);color:#fff':''}">${unArm===l.id?'Tap again to clear':'Clear logged task'}</button></div>`).join('')}
 function openRes(c){sheetC=c;$('#sheetIn').innerHTML=`<div style="display:flex;gap:12px;align-items:center">${icTile(c)}<h3>${esc(c.name)}</h3></div><p style="margin:12px 0 0;font-weight:800">🔖 Reserve it for this week</p>
  <div class="opts" style="margin-top:8px">${['a','b','both'].map(k=>`<button class="opt ${c.res&&c.res.who===k?'sel':''}" data-res="${k}" style="${c.res&&c.res.who===k?'border-color:'+col(k):''}">${esc(resName(k))}<small>${c.res&&c.res.who===k?'reserved':'reserve'}</small></button>`).join('')}</div>
@@ -381,6 +384,8 @@ function start(){
  db.collection('logs').where('at','>=',Date.now()-26*7*DAY).onSnapshot({includeMetadataChanges:true},s=>{logs=s.docs.map(d=>({id:d.id,...d.data()})).filter(l=>typeof l.at==='number');if(!s.metadata.fromCache){gotLogs=true;done()}renderAll()},fail("Couldn't load the log."));
  db.doc('settings/main').onSnapshot(s=>{if(s.exists){S={...structuredClone(DEF),...structuredClone(s.data())}}renderAll();if(tab==='setup'&&!$('#v-setup').contains(document.activeElement))renderSetup()},()=>{});
 }
+let lastSync=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!db)return;renderAll();if(Date.now()-lastSync<30000)return;lastSync=Date.now();db.disableNetwork().then(()=>db.enableNetwork()).catch(()=>{})});
 (()=>{
  if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){setStatus('App not configured yet.');return}
  firebase.initializeApp(FIREBASE_CONFIG);
